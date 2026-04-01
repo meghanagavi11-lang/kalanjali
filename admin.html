@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Kalanjali '26 - Admin Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #07060e; color: rgba(255,255,255,0.88); padding: 40px; margin: 0; }
+        h1 { color: #e8a020; font-family: 'Bebas Neue', cursive; letter-spacing: 3px; font-size: 3rem; margin-bottom: 10px;}
+        p { color: rgba(255,255,255,0.4); font-size: 0.9rem; margin-bottom: 40px; }
+        .table-container { overflow-x: auto; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+        th, td { padding: 18px 24px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; font-size: 0.88rem; vertical-align: top; }
+        th { color: #e8a020; text-transform: uppercase; letter-spacing: 2px; font-size: 0.7rem; font-weight: 600; background: rgba(232,160,32,0.05); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: rgba(255,255,255,0.03); }
+        .muted { color: rgba(255,255,255,0.4); font-size: 0.78rem; display: block; margin-top: 4px; line-height: 1.5; }
+        strong { color: #fff; font-weight: 600; letter-spacing: 0.5px; display: block; margin-bottom: 2px; }
+    </style>
+</head>
+<body>
+    <h1>Kalanjali '26 - Admin Area</h1>
+    <p>View all submitted registrations here.</p>
+    
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Team / Participant</th>
+                    <th>Event Info</th>
+                    <th>Academic Details</th>
+                    <th>Audio / Props / Notes</th>
+                    <th>Contact Info</th>
+                </tr>
+            </thead>
+            <tbody id="tb">
+                <tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.3)">Loading registrations...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:3000' : '';
+        fetch(`${API_BASE}/api/admin/registrations`)
+            .then(async r => {
+                const text = await r.text();
+                if (!text) return [];
+                try { return JSON.parse(text); } 
+                catch(e) { throw new Error('Invalid JSON response'); }
+            })
+            .then(data => {
+                const tb = document.getElementById('tb');
+                if(!data.length) {
+                    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px">No registrations found.</td></tr>';
+                    return;
+                }
+                tb.innerHTML = '';
+                data.reverse().forEach(d => {
+                    tb.innerHTML += `
+                        <tr>
+                            <td><span class="muted" style="margin:0">${new Date(d.timestamp).toLocaleString()}</span></td>
+                            <td>
+                                <strong>${d.name}</strong>
+                                <span class="muted">Members: ${d.pnames.split(/\n|,/).filter(Boolean).join(', ')}</span>
+                            </td>
+                            <td>
+                                <strong>${d.event} (${d.ptype})</strong>
+                                <span class="muted">${d.num} Participants<br>Costume/Theme: ${d.costume || 'N/A'}</span>
+                            </td>
+                            <td>
+                                <strong>${d.className}</strong>
+                                <span class="muted">USN: ${d.usn}<br>Staff: ${d.staff}</span>
+                            </td>
+                            <td>
+                                <strong>Audio: ${d.audio}</strong>
+                                <span class="muted">${d.props === 'Yes' ? 'Props: ' + d.propsdesc : 'No Props'}</span>
+                                <span class="muted" style="color:rgba(232,160,32,0.8);margin-top:8px">${d.notes ? 'Note: '+d.notes : ''}</span>
+                            </td>
+                            <td>
+                                <strong>${d.leader}</strong>
+                                <span class="muted">${d.mobile}<br>${d.email}</span>
+                            </td>
+                        </tr>
+                    `;
+                });
+            })
+            .catch(e => {
+                document.getElementById('tb').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#f87171">Error connecting to backend server. Make sure it is running.</td></tr>';
+            });
+    </script>
+</body>
+</html>
